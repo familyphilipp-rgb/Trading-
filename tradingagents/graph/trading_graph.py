@@ -144,6 +144,110 @@ class TradingAgentsGraph:
         return self.signal_processor.process_signal(full_signal)
 
     # ------------------------------------------------------------------ #
+    def stream_analysis(self, company_name: str, trade_date):
+        """Run the pipeline and yield incremental events as agents finish.
+
+        Designed for streaming UIs (e.g. Server-Sent Events). Each yielded item
+        is a small JSON-serialisable dict with a ``type`` field. The graph runs
+        in LangGraph ``values`` mode, so each chunk carries the full accumulated
+        state; we diff it to detect newly produced reports and debate turns.
+        """
+
+        self.ticker = company_name
+        trade_date = str(trade_date)
+
+        init_state = self.propagator.create_initial_state(company_name, trade_date)
+        args = self.propagator.get_graph_args()
+
+        analyst_fields = [
+            ("market_report", "Market Analyst"),
+            ("sentiment_report", "Social-Media Analyst"),
+            ("news_report", "News Analyst"),
+            ("fundamentals_report", "Fundamentals Analyst"),
+        ]
+
+        seen: dict[str, bool] = {}
+        last_invest_response = ""
+        last_risk_response = ""
+        final_state = None
+
+        for chunk in self.graph.stream(init_state, **args):
+            final_state = chunk
+
+            # --- Analyst reports (emit once, when first populated) -------- #
+            for field, label in analyst_fields:
+                val = chunk.get(field)
+                if val and not seen.get(field):
+                    seen[field] = True
+                    yield {
+                        "type": "report",
+                        "section": field,
+                        "label": label,
+                        "content": val,
+                    }
+
+            # --- Research (bull/bear) debate turns ----------------------- #
+            debate = chunk.get("investment_debate_state") or {}
+            current = debate.get("current_response", "")
+            if current and current != last_invest_response:
+                last_invest_response = current
+                speaker = "Bull" if current.startswith("Bull") else "Bear"
+                yield {
+                    "type": "debate",
+                    "team": "research",
+                    "speaker": speaker,
+                    "content": current,
+                }
+
+            if chunk.get("investment_plan") and not seen.get("invest_plan"):
+                seen["invest_plan"] = True
+                yield {
+                    "type": "plan",
+                    "section": "investment_plan",
+                    "label": "Research Manager — Investment Plan",
+                    "content": chunk["investment_plan"],
+                }
+
+            # --- Trader -------------------------------------------------- #
+            if chunk.get("trader_investment_plan") and not seen.get("trader"):
+                seen["trader"] = True
+                yield {
+                    "type": "plan",
+                    "section": "trader",
+                    "label": "Trader — Proposed Trade",
+                    "content": chunk["trader_investment_plan"],
+                }
+
+            # --- Risk (risky/safe/neutral) debate turns ------------------ #
+            risk = chunk.get("risk_debate_state") or {}
+            speaker = risk.get("latest_speaker", "")
+            rr = {
+                "Risky": risk.get("current_risky_response", ""),
+                "Safe": risk.get("current_safe_response", ""),
+                "Neutral": risk.get("current_neutral_response", ""),
+            }.get(speaker, "")
+            if rr and rr != last_risk_response:
+                last_risk_response = rr
+                yield {
+                    "type": "debate",
+                    "team": "risk",
+                    "speaker": speaker,
+                    "content": rr,
+                }
+
+        # --- Finalise ---------------------------------------------------- #
+        if final_state is not None:
+            self.curr_state = final_state
+            self._log_state(trade_date, final_state)
+            decision = self.process_signal(final_state.get("final_trade_decision", ""))
+            yield {
+                "type": "final",
+                "decision": decision,
+                "label": "Risk Manager — Final Decision",
+                "content": final_state.get("final_trade_decision", ""),
+            }
+
+    # ------------------------------------------------------------------ #
     def reflect_and_remember(self, returns_losses):
         """Update agent memories from the most recent run's outcome."""
 

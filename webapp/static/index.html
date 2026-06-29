@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TradingAgents — Multi-Agent LLM Trading Analysis</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c2230; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+    --buy: #3fb950; --sell: #f85149; --hold: #d29922;
+    --bull: #3fb950; --bear: #f85149;
+    --risky: #f0883e; --safe: #58a6ff; --neutral: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  header {
+    padding: 18px 24px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #161b22, #0d1117);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px 24px 60px; }
+
+  form {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; align-items: end; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type=text], input[type=date], input[type=number], select {
+    width: 100%; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    font-size: 14px;
+  }
+  .analysts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px; }
+  .analysts label { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; margin: 0; }
+  button {
+    grid-column: 1 / -1; padding: 11px 16px; border: none; border-radius: 8px;
+    background: var(--accent); color: #0d1117; font-weight: 600; font-size: 15px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .warn {
+    margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    background: #341a00; border: 1px solid #7d4e00; color: #f0c674;
+  }
+  .statusbar {
+    margin: 18px 0 8px; display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 14px; min-height: 22px;
+  }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; margin-top: 14px; overflow: hidden;
+    animation: fade 0.25s ease;
+  }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card-head {
+    padding: 10px 16px; font-weight: 600; font-size: 14px;
+    border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+    background: var(--panel2);
+  }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .b-bull  { background: rgba(63,185,80,.16); color: var(--bull); }
+  .b-bear  { background: rgba(248,81,73,.16); color: var(--bear); }
+  .b-risky { background: rgba(240,136,62,.16); color: var(--risky); }
+  .b-safe  { background: rgba(88,166,255,.16); color: var(--safe); }
+  .b-neutral { background: rgba(139,148,158,.18); color: var(--neutral); }
+  .b-analyst { background: rgba(88,166,255,.14); color: var(--accent); }
+  .b-plan  { background: rgba(210,153,34,.16); color: var(--hold); }
+  .card-body {
+    padding: 12px 16px; white-space: pre-wrap; word-break: break-word;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; color: #c9d1d9; max-height: 460px; overflow: auto;
+  }
+  .card-body strong { color: var(--text); }
+  .card-body .h { color: var(--accent); font-weight: 700; }
+
+  .final {
+    margin-top: 22px; border-width: 2px; border-radius: 14px;
+  }
+  .final .verdict {
+    padding: 22px; text-align: center; font-size: 30px; font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+  .v-BUY  { color: var(--buy); }   .final.f-BUY  { border-color: var(--buy); }
+  .v-SELL { color: var(--sell); }  .final.f-SELL { border-color: var(--sell); }
+  .v-HOLD { color: var(--hold); }  .final.f-HOLD { border-color: var(--hold); }
+  .err { background: #3a1416; border-color: var(--sell); color: #ffb3ae; }
+  .disclaimer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 TradingAgents</h1>
+  <p>Multi-agent LLM trading analysis — analysts debate, then issue a BUY / SELL / HOLD call. Research &amp; educational use only.</p>
+</header>
+
+<div class="wrap">
+  <form id="form">
+    <div>
+      <label for="ticker">Ticker</label>
+      <input type="text" id="ticker" value="NVDA" placeholder="e.g. NVDA" autocomplete="off" />
+    </div>
+    <div>
+      <label for="date">Date</label>
+      <input type="date" id="date" />
+    </div>
+    <div>
+      <label for="provider">Provider</label>
+      <select id="provider">
+        <option value="anthropic">anthropic</option>
+        <option value="openai">openai</option>
+        <option value="google">google</option>
+        <option value="ollama">ollama</option>
+      </select>
+    </div>
+    <div>
+      <label for="deep">Deep model</label>
+      <input type="text" id="deep" />
+    </div>
+    <div>
+      <label for="quick">Quick model</label>
+      <input type="text" id="quick" />
+    </div>
+    <div>
+      <label for="rounds">Debate rounds</label>
+      <input type="number" id="rounds" value="1" min="1" max="5" />
+    </div>
+    <div>
+      <label for="riskrounds">Risk rounds</label>
+      <input type="number" id="riskrounds" value="1" min="1" max="5" />
+    </div>
+    <div class="analysts" id="analysts">
+      <label><input type="checkbox" value="market" checked /> Market</label>
+      <label><input type="checkbox" value="social" checked /> Social</label>
+      <label><input type="checkbox" value="news" checked /> News</label>
+      <label><input type="checkbox" value="fundamentals" checked /> Fundamentals</label>
+    </div>
+    <button type="submit" id="run">Run analysis</button>
+  </form>
+
+  <div id="keywarn"></div>
+  <div class="statusbar" id="status"></div>
+  <div id="results"></div>
+
+  <p class="disclaimer">Not financial advice. LLM outputs may be wrong. Do your own research.</p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let evtSource = null;
+
+// --- minimal, safe markdown-ish rendering (escape first) ----------------
+function render(text) {
+  const esc = (text || "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return esc
+    .replace(/^(#{1,6})\s*(.+)$/gm, (_, h, t) => `<span class="h">${t}</span>`)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function card(headHtml, bodyText, extraClass = "") {
+  const el = document.createElement("div");
+  el.className = "card " + extraClass;
+  el.innerHTML = `<div class="card-head">${headHtml}</div>
+                  <div class="card-body">${render(bodyText)}</div>`;
+  $("results").appendChild(el);
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  return el;
+}
+
+function setStatus(msg, spinning) {
+  $("status").innerHTML = (spinning ? '<span class="spinner"></span>' : "") +
+    `<span>${msg ? msg.replace(/</g, "&lt;") : ""}</span>`;
+}
+
+const SPEAKER_BADGE = {
+  Bull: "b-bull", Bear: "b-bear",
+  Risky: "b-risky", Safe: "b-safe", Neutral: "b-neutral",
+};
+
+function handle(ev) {
+  if (ev.type === "status") {
+    setStatus(ev.message, true);
+  } else if (ev.type === "report") {
+    card(`<span class="badge b-analyst">Analyst</span> ${ev.label}`, ev.content);
+    setStatus("Analysts working…", true);
+  } else if (ev.type === "debate") {
+    const cls = SPEAKER_BADGE[ev.speaker] || "b-neutral";
+    const team = ev.team === "risk" ? "Risk debate" : "Research debate";
+    card(`<span class="badge ${cls}">${ev.speaker}</span> ${team}`, ev.content);
+    setStatus(`${team} in progress…`, true);
+  } else if (ev.type === "plan") {
+    card(`<span class="badge b-plan">Plan</span> ${ev.label}`, ev.content);
+  } else if (ev.type === "final") {
+    const d = ev.decision || "HOLD";
+    const el = document.createElement("div");
+    el.className = `card final f-${d}`;
+    el.innerHTML = `<div class="card-head"><span class="badge b-plan">Decision</span> ${ev.label}</div>
+                    <div class="verdict v-${d}">${d}</div>
+                    <div class="card-body">${render(ev.content)}</div>`;
+    $("results").appendChild(el);
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else if (ev.type === "error") {
+    card(`<span class="badge b-bear">Error</span> Something went wrong`, ev.message, "err");
+  } else if (ev.type === "done") {
+    finish();
+  }
+}
+
+function finish() {
+  if (evtSource) { evtSource.close(); evtSource = null; }
+  setStatus("Done.", false);
+  $("run").disabled = false;
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (evtSource) evtSource.close();
+  $("results").innerHTML = "";
+  $("run").disabled = true;
+  setStatus("Connecting…", true);
+
+  const analysts = [...document.querySelectorAll('#analysts input:checked')]
+    .map((c) => c.value).join(",");
+  const params = new URLSearchParams({
+    ticker: $("ticker").value,
+    trade_date: $("date").value,
+    analysts,
+    provider: $("provider").value,
+    deep_model: $("deep").value,
+    quick_model: $("quick").value,
+    debate_rounds: $("rounds").value,
+    risk_rounds: $("riskrounds").value,
+  });
+
+  evtSource = new EventSource("/api/analyze?" + params.toString());
+  evtSource.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (_) {} };
+  evtSource.onerror = () => {
+    // EventSource fires onerror on normal stream close too; only surface if running.
+    if (evtSource && evtSource.readyState === EventSource.CLOSED) finish();
+  };
+});
+
+// --- bootstrap defaults from the server ---------------------------------
+fetch("/api/config").then((r) => r.json()).then((cfg) => {
+  const d = cfg.defaults;
+  $("date").value = d.date;
+  $("provider").value = d.provider;
+  $("deep").value = d.deep_model;
+  $("quick").value = d.quick_model;
+  $("rounds").value = d.max_debate_rounds;
+  $("riskrounds").value = d.max_risk_discuss_rounds;
+  if (!cfg.anthropic_key_set && d.provider === "anthropic") {
+    $("keywarn").innerHTML =
+      '<div class="warn">⚠️ No <code>ANTHROPIC_API_KEY</code> detected on the server. ' +
+      'Set it before running, or switch provider.</div>';
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>

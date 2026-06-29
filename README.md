@@ -57,6 +57,7 @@ paper.
 | `tradingagents/dataflows/` | Market data (yfinance, stockstats, Google News, Finnhub, Reddit) |
 | `tradingagents/graph/` | LangGraph wiring, conditional logic, reflection, signal extraction |
 | `cli/` | Rich/Typer command-line interface |
+| `webapp/` | FastAPI server + single-page streaming UI |
 | `main.py` | Minimal example entry point |
 
 ---
@@ -121,6 +122,33 @@ ta.reflect_and_remember(returns_losses=+0.043)
 ```bash
 python main.py NVDA 2024-05-10
 ```
+
+### Web app
+
+A FastAPI server + single-page UI (no build step) that streams the agents'
+work live via Server-Sent Events as each analyst report and debate turn
+finishes.
+
+```bash
+pip install -r requirements.txt          # includes fastapi + uvicorn
+export ANTHROPIC_API_KEY=...             # the server reads this at run time
+uvicorn webapp.server:app --reload       # then open http://127.0.0.1:8000
+```
+
+Enter a ticker and date, pick the analyst team and models, and watch the
+analyst reports → bull/bear debate → trader plan → risk debate → final
+BUY/SELL/HOLD verdict stream in. The UI pre-fills sensible defaults from
+`GET /api/config` and warns if no API key is set on the server.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /` | Single-page UI |
+| `GET /api/config` | Defaults + which API keys are present |
+| `GET /api/analyze?ticker=&trade_date=&analysts=&...` | SSE stream of the analysis |
+
+`webapp/server.py` wraps `TradingAgentsGraph.stream_analysis()`, which yields
+incremental JSON events (`report`, `debate`, `plan`, `final`) suitable for any
+streaming front-end.
 
 ---
 

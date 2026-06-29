@@ -98,6 +98,64 @@ def test_risk_routing():
     )
 
 
+def test_stream_analysis_events(patched_llm, tmp_path):
+    """stream_analysis should turn accumulated graph state into ordered events."""
+    from tradingagents.graph.trading_graph import TradingAgentsGraph
+
+    ta = TradingAgentsGraph(selected_analysts=("market", "social"), debug=False)
+    ta.config["results_dir"] = str(tmp_path)  # don't pollute the repo
+
+    def base():
+        return {
+            "company_of_interest": "NVDA",
+            "trade_date": "2024-05-10",
+            "market_report": "",
+            "sentiment_report": "",
+            "news_report": "",
+            "fundamentals_report": "",
+            "investment_debate_state": {"current_response": "", "count": 0},
+            "investment_plan": "",
+            "trader_investment_plan": "",
+            "risk_debate_state": {
+                "latest_speaker": "",
+                "current_risky_response": "",
+                "current_safe_response": "",
+                "current_neutral_response": "",
+                "count": 0,
+            },
+            "final_trade_decision": "",
+        }
+
+    # Simulate LangGraph "values" mode: each chunk is the full accumulated state.
+    chunks = []
+    s = base(); s["market_report"] = "Market report"; chunks.append(dict(s))
+    s["sentiment_report"] = "Sentiment report"; chunks.append(dict(s))
+    s["investment_debate_state"] = {"current_response": "Bull Analyst: buy it", "count": 1}; chunks.append(dict(s))
+    s["investment_debate_state"] = {"current_response": "Bear Analyst: risky", "count": 2}; chunks.append(dict(s))
+    s["investment_plan"] = "Investment plan"; chunks.append(dict(s))
+    s["trader_investment_plan"] = "Trader plan"; chunks.append(dict(s))
+    s["risk_debate_state"] = {"latest_speaker": "Risky", "current_risky_response": "go big", "count": 1}; chunks.append(dict(s))
+    s["final_trade_decision"] = "Reasoning. FINAL TRANSACTION PROPOSAL: **BUY**"; chunks.append(dict(s))
+
+    class FakeGraph:
+        def stream(self, init_state, **kwargs):
+            yield from chunks
+
+    ta.graph = FakeGraph()
+
+    events = list(ta.stream_analysis("NVDA", "2024-05-10"))
+    kinds = [(e["type"], e.get("section") or e.get("speaker") or e.get("decision")) for e in events]
+
+    assert ("report", "market_report") in kinds
+    assert ("report", "sentiment_report") in kinds
+    assert ("debate", "Bull") in kinds
+    assert ("debate", "Bear") in kinds
+    assert ("plan", "investment_plan") in kinds
+    assert ("plan", "trader") in kinds
+    assert ("debate", "Risky") in kinds
+    assert events[-1]["type"] == "final" and events[-1]["decision"] == "BUY"
+
+
 def test_memory_retrieval():
     from tradingagents.agents.utils.memory import FinancialSituationMemory
 
