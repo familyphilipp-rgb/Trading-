@@ -91,6 +91,38 @@ class FinancialSituationMemory:
             stacked if self._matrix is None else np.vstack([self._matrix, stacked])
         )
 
+    def save(self, path: str):
+        """Persist the stored situations/recommendations to a JSON file."""
+        import json
+        import os
+
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(
+                {
+                    "name": self.name,
+                    "situations": self._situations,
+                    "recommendations": self._recommendations,
+                },
+                f,
+            )
+
+    def load(self, path: str):
+        """Load situations/recommendations from disk and re-embed them."""
+        import json
+        import os
+
+        if not os.path.exists(path):
+            return
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except Exception:  # noqa: BLE001
+            return
+        pairs = list(zip(data.get("situations", []), data.get("recommendations", [])))
+        if pairs:
+            self.add_situations(pairs)
+
     def get_memories(self, current_situation: str, n_matches: int = 2):
         """Return up to ``n_matches`` most similar past situations."""
 

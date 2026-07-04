@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.git/
+.github/
+.venv/
+venv/
+env/
+.env
+results/
+data/
+memory_store/
+tradingagents/dataflows/data_cache/
+tests/
+*.md
+.pytest_cache/

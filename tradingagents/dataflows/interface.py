@@ -7,11 +7,9 @@ optional data sources (Finnhub, Reddit) are unavailable.
 
 from __future__ import annotations
 
-import os
 from datetime import datetime, timedelta
 
 from . import finnhub_utils, googlenews_utils, reddit_utils, stockstats_utils, yfin_utils
-from .config import get_config
 
 
 def _offset_date(curr_date: str, days: int) -> str:

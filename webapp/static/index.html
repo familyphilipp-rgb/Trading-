@@ -7,7 +7,7 @@
 <style>
   :root {
     --bg: #0d1117; --panel: #161b22; --panel2: #1c2230; --border: #30363d;
-    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --grid: #232a36;
     --buy: #3fb950; --sell: #f85149; --hold: #d29922;
     --bull: #3fb950; --bear: #f85149;
     --risky: #f0883e; --safe: #58a6ff; --neutral: #8b949e;
@@ -25,7 +25,7 @@
   }
   header h1 { margin: 0; font-size: 20px; }
   header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 20px 24px 60px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 24px 60px; }
 
   form {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -38,72 +38,74 @@
     border: 1px solid var(--border); background: var(--panel2); color: var(--text);
     font-size: 14px;
   }
-  .analysts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px; }
-  .analysts label { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; margin: 0; }
+  .checks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px; }
+  .checks label { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; margin: 0; }
+  .row-btns { grid-column: 1 / -1; display: flex; gap: 10px; }
   button {
-    grid-column: 1 / -1; padding: 11px 16px; border: none; border-radius: 8px;
-    background: var(--accent); color: #0d1117; font-weight: 600; font-size: 15px;
-    cursor: pointer;
+    padding: 11px 16px; border: none; border-radius: 8px;
+    background: var(--accent); color: #0d1117; font-weight: 600; font-size: 15px; cursor: pointer;
   }
+  button.secondary { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
+  #run { flex: 1; }
 
-  .warn {
-    margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; font-size: 13px;
-    background: #341a00; border: 1px solid #7d4e00; color: #f0c674;
-  }
-  .statusbar {
-    margin: 18px 0 8px; display: flex; align-items: center; gap: 10px;
-    color: var(--muted); font-size: 14px; min-height: 22px;
-  }
-  .spinner {
-    width: 14px; height: 14px; border: 2px solid var(--border);
-    border-top-color: var(--accent); border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
+  .warn { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; font-size: 13px;
+    background: #341a00; border: 1px solid #7d4e00; color: #f0c674; }
+  .statusbar { margin: 18px 0 8px; display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 14px; min-height: 22px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  .card {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; margin-top: 14px; overflow: hidden;
-    animation: fade 0.25s ease;
-  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    margin-top: 14px; overflow: hidden; animation: fade 0.25s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .card-head {
-    padding: 10px 16px; font-weight: 600; font-size: 14px;
-    border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
-    background: var(--panel2);
-  }
-  .badge {
-    font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;
-    text-transform: uppercase; letter-spacing: 0.04em;
-  }
-  .b-bull  { background: rgba(63,185,80,.16); color: var(--bull); }
-  .b-bear  { background: rgba(248,81,73,.16); color: var(--bear); }
+  .card-head { padding: 10px 16px; font-weight: 600; font-size: 14px;
+    border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; background: var(--panel2); }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.04em; }
+  .b-bull { background: rgba(63,185,80,.16); color: var(--bull); }
+  .b-bear { background: rgba(248,81,73,.16); color: var(--bear); }
   .b-risky { background: rgba(240,136,62,.16); color: var(--risky); }
-  .b-safe  { background: rgba(88,166,255,.16); color: var(--safe); }
+  .b-safe { background: rgba(88,166,255,.16); color: var(--safe); }
   .b-neutral { background: rgba(139,148,158,.18); color: var(--neutral); }
   .b-analyst { background: rgba(88,166,255,.14); color: var(--accent); }
-  .b-plan  { background: rgba(210,153,34,.16); color: var(--hold); }
-  .card-body {
-    padding: 12px 16px; white-space: pre-wrap; word-break: break-word;
+  .b-plan { background: rgba(210,153,34,.16); color: var(--hold); }
+  .card-body { padding: 12px 16px; white-space: pre-wrap; word-break: break-word;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12.5px; color: #c9d1d9; max-height: 460px; overflow: auto;
-  }
+    font-size: 12.5px; color: #c9d1d9; max-height: 460px; overflow: auto; }
   .card-body strong { color: var(--text); }
   .card-body .h { color: var(--accent); font-weight: 700; }
 
-  .final {
-    margin-top: 22px; border-width: 2px; border-radius: 14px;
-  }
-  .final .verdict {
-    padding: 22px; text-align: center; font-size: 30px; font-weight: 800;
-    letter-spacing: 0.06em;
-  }
-  .v-BUY  { color: var(--buy); }   .final.f-BUY  { border-color: var(--buy); }
-  .v-SELL { color: var(--sell); }  .final.f-SELL { border-color: var(--sell); }
-  .v-HOLD { color: var(--hold); }  .final.f-HOLD { border-color: var(--hold); }
+  .final { margin-top: 22px; border-width: 2px; border-radius: 14px; }
+  .final .verdict { padding: 22px; text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 0.06em; }
+  .v-BUY { color: var(--buy); }  .final.f-BUY { border-color: var(--buy); }
+  .v-SELL { color: var(--sell); } .final.f-SELL { border-color: var(--sell); }
+  .v-HOLD { color: var(--hold); } .final.f-HOLD { border-color: var(--hold); }
   .err { background: #3a1416; border-color: var(--sell); color: #ffb3ae; }
   .disclaimer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+
+  /* chart */
+  #chartCard { margin-top: 16px; }
+  .chart-wrap { padding: 8px 8px 4px; overflow-x: auto; }
+  svg text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .price-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .price-area { fill: var(--accent); opacity: 0.10; }
+  .crosshair { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .cursor-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+
+  /* usage + live */
+  .usage { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; font-size: 13px; }
+  .stat b { color: var(--text); }
+  #live { margin-top: 10px; }
+  #live .card-body { max-height: 160px; color: var(--muted); }
+  .history a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .history a:hover { text-decoration: underline; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
@@ -114,51 +116,48 @@
 
 <div class="wrap">
   <form id="form">
-    <div>
-      <label for="ticker">Ticker</label>
-      <input type="text" id="ticker" value="NVDA" placeholder="e.g. NVDA" autocomplete="off" />
-    </div>
-    <div>
-      <label for="date">Date</label>
-      <input type="date" id="date" />
-    </div>
-    <div>
-      <label for="provider">Provider</label>
+    <div><label for="ticker">Ticker</label><input type="text" id="ticker" value="NVDA" autocomplete="off" /></div>
+    <div><label for="date">Date</label><input type="date" id="date" /></div>
+    <div><label for="provider">Provider</label>
       <select id="provider">
         <option value="anthropic">anthropic</option>
         <option value="openai">openai</option>
         <option value="google">google</option>
         <option value="ollama">ollama</option>
-      </select>
-    </div>
-    <div>
-      <label for="deep">Deep model</label>
-      <input type="text" id="deep" />
-    </div>
-    <div>
-      <label for="quick">Quick model</label>
-      <input type="text" id="quick" />
-    </div>
-    <div>
-      <label for="rounds">Debate rounds</label>
-      <input type="number" id="rounds" value="1" min="1" max="5" />
-    </div>
-    <div>
-      <label for="riskrounds">Risk rounds</label>
-      <input type="number" id="riskrounds" value="1" min="1" max="5" />
-    </div>
-    <div class="analysts" id="analysts">
+      </select></div>
+    <div><label for="deep">Deep model</label><input type="text" id="deep" /></div>
+    <div><label for="quick">Quick model</label><input type="text" id="quick" /></div>
+    <div><label for="rounds">Debate rounds</label><input type="number" id="rounds" value="1" min="1" max="5" /></div>
+    <div><label for="riskrounds">Risk rounds</label><input type="number" id="riskrounds" value="1" min="1" max="5" /></div>
+    <div class="checks" id="analysts">
       <label><input type="checkbox" value="market" checked /> Market</label>
       <label><input type="checkbox" value="social" checked /> Social</label>
       <label><input type="checkbox" value="news" checked /> News</label>
       <label><input type="checkbox" value="fundamentals" checked /> Fundamentals</label>
     </div>
-    <button type="submit" id="run">Run analysis</button>
+    <div class="checks">
+      <label><input type="checkbox" id="parallel" /> Parallel analysts (faster)</label>
+      <label><input type="checkbox" id="tokens" /> Stream tokens live</label>
+    </div>
+    <div class="row-btns">
+      <button type="submit" id="run">Run analysis</button>
+      <button type="button" id="cancel" class="secondary" disabled>Cancel</button>
+      <button type="button" id="exportJson" class="secondary" disabled>Export JSON</button>
+      <button type="button" id="exportMd" class="secondary" disabled>Export MD</button>
+    </div>
   </form>
 
   <div id="keywarn"></div>
   <div class="statusbar" id="status"></div>
+  <div id="chartCard"></div>
+  <div id="usage"></div>
+  <div id="live"></div>
   <div id="results"></div>
+
+  <details id="historyBox">
+    <summary>Past runs</summary>
+    <div class="history" id="history" style="margin-top:8px;font-size:13px;color:var(--muted)"></div>
+  </details>
 
   <p class="disclaimer">Not financial advice. LLM outputs may be wrong. Do your own research.</p>
 </div>
@@ -166,114 +165,244 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let evtSource = null;
+let runEvents = [];
+let runMeta = {};
+let liveBuf = "";
 
-// --- minimal, safe markdown-ish rendering (escape first) ----------------
+// --- markdown-ish rendering (escape first) ------------------------------
 function render(text) {
-  const esc = (text || "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return esc
-    .replace(/^(#{1,6})\s*(.+)$/gm, (_, h, t) => `<span class="h">${t}</span>`)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const esc = (text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return esc.replace(/^(#{1,6})\s*(.+)$/gm, (_, h, t) => `<span class="h">${t}</span>`)
+            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 }
-
 function card(headHtml, bodyText, extraClass = "") {
   const el = document.createElement("div");
   el.className = "card " + extraClass;
-  el.innerHTML = `<div class="card-head">${headHtml}</div>
-                  <div class="card-body">${render(bodyText)}</div>`;
+  el.innerHTML = `<div class="card-head">${headHtml}</div><div class="card-body">${render(bodyText)}</div>`;
   $("results").appendChild(el);
   el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   return el;
 }
-
 function setStatus(msg, spinning) {
   $("status").innerHTML = (spinning ? '<span class="spinner"></span>' : "") +
     `<span>${msg ? msg.replace(/</g, "&lt;") : ""}</span>`;
 }
 
-const SPEAKER_BADGE = {
-  Bull: "b-bull", Bear: "b-bear",
-  Risky: "b-risky", Safe: "b-safe", Neutral: "b-neutral",
-};
+// --- price chart (single-series line, recessive axes, hover crosshair) --
+function renderChart(ticker, points) {
+  $("chartCard").innerHTML = "";
+  if (!points || points.length < 2) return;
+  const W = 820, H = 240, padL = 46, padR = 14, padT = 26, padB = 22;
+  const closes = points.map(p => p.close).filter(v => v != null);
+  const min = Math.min(...closes), max = Math.max(...closes);
+  const span = (max - min) || 1;
+  const x = (i) => padL + i * (W - padL - padR) / (points.length - 1);
+  const y = (v) => padT + (1 - (v - min) / span) * (H - padT - padB);
+
+  let line = "", area = "";
+  points.forEach((p, i) => {
+    if (p.close == null) return;
+    const cmd = line ? "L" : "M";
+    line += `${cmd}${x(i).toFixed(1)},${y(p.close).toFixed(1)} `;
+  });
+  area = `M${x(0).toFixed(1)},${y(points[0].close).toFixed(1)} ` +
+    points.map((p, i) => `L${x(i).toFixed(1)},${y(p.close).toFixed(1)}`).join(" ") +
+    ` L${x(points.length - 1).toFixed(1)},${(H - padB).toFixed(1)} L${x(0).toFixed(1)},${(H - padB).toFixed(1)} Z`;
+
+  // recessive gridlines + y labels (min / mid / max)
+  let grid = "";
+  [0, 0.5, 1].forEach(t => {
+    const val = min + t * span, yy = y(val);
+    grid += `<line class="grid-line" x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"/>`;
+    grid += `<text x="${padL - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end">${val.toFixed(2)}</text>`;
+  });
+  const firstD = points[0].date, lastD = points[points.length - 1].date;
+
+  const svg = `
+    <div class="card-head"><span class="badge b-analyst">Price</span> ${ticker} — daily close (${points.length} sessions)</div>
+    <div class="chart-wrap">
+      <svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet" id="chart">
+        ${grid}
+        <path class="price-area" d="${area}"/>
+        <path class="price-line" d="${line}"/>
+        <text x="${padL}" y="${H - 6}">${firstD}</text>
+        <text x="${W - padR}" y="${H - 6}" text-anchor="end">${lastD}</text>
+        <line class="crosshair" id="cx" x1="0" y1="${padT}" x2="0" y2="${H - padB}" style="display:none"/>
+        <circle class="cursor-dot" id="cdot" r="3.5" style="display:none"/>
+        <text id="ctip" text-anchor="middle" style="display:none;fill:var(--text)"></text>
+        <rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="transparent" id="hit"/>
+      </svg>
+    </div>`;
+  const el = document.createElement("div");
+  el.className = "card"; el.innerHTML = svg;
+  $("chartCard").appendChild(el);
+
+  const hit = $("hit"), cx = $("cx"), cdot = $("cdot"), ctip = $("ctip");
+  const chart = $("chart");
+  hit.addEventListener("mousemove", (e) => {
+    const r = chart.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    let i = Math.round((px - padL) / ((W - padL - padR) / (points.length - 1)));
+    i = Math.max(0, Math.min(points.length - 1, i));
+    const p = points[i]; if (p.close == null) return;
+    const xx = x(i), yy = y(p.close);
+    cx.setAttribute("x1", xx); cx.setAttribute("x2", xx); cx.style.display = "";
+    cdot.setAttribute("cx", xx); cdot.setAttribute("cy", yy); cdot.style.display = "";
+    ctip.setAttribute("x", Math.max(padL + 30, Math.min(W - padR - 30, xx)));
+    ctip.setAttribute("y", padT - 10 < 14 ? 14 : padT - 8);
+    ctip.textContent = `${p.date}  ·  ${p.close}`; ctip.style.display = "";
+  });
+  hit.addEventListener("mouseleave", () => {
+    cx.style.display = cdot.style.display = ctip.style.display = "none";
+  });
+}
+
+function loadChart() {
+  const params = new URLSearchParams({ ticker: $("ticker").value, trade_date: $("date").value, days: "90" });
+  fetch("/api/prices?" + params).then(r => r.json())
+    .then(d => renderChart(d.ticker, d.points)).catch(() => {});
+}
+
+// --- usage / cost -------------------------------------------------------
+function renderUsage(u) {
+  const cost = (u.estimated_cost_usd != null) ? `$${u.estimated_cost_usd.toFixed(4)}` : "n/a";
+  $("usage").innerHTML =
+    `<div class="usage">
+       <div class="stat">Input <b>${u.input_tokens.toLocaleString()}</b> tok</div>
+       <div class="stat">Output <b>${u.output_tokens.toLocaleString()}</b> tok</div>
+       <div class="stat">Cache read <b>${u.cache_read_tokens.toLocaleString()}</b> tok</div>
+       <div class="stat">Est. cost <b>${cost}</b></div>
+     </div>`;
+}
+
+// --- live token stream --------------------------------------------------
+function renderLive() {
+  if (!liveBuf) { $("live").innerHTML = ""; return; }
+  $("live").innerHTML = `<div class="card"><div class="card-head"><span class="spinner"></span> Live output…</div>
+    <div class="card-body">${render(liveBuf.slice(-1600))}</div></div>`;
+}
+
+const SPEAKER_BADGE = { Bull: "b-bull", Bear: "b-bear", Risky: "b-risky", Safe: "b-safe", Neutral: "b-neutral" };
 
 function handle(ev) {
-  if (ev.type === "status") {
-    setStatus(ev.message, true);
-  } else if (ev.type === "report") {
-    card(`<span class="badge b-analyst">Analyst</span> ${ev.label}`, ev.content);
-    setStatus("Analysts working…", true);
-  } else if (ev.type === "debate") {
+  runEvents.push(ev);
+  if (ev.type === "token") { liveBuf += ev.text; renderLive(); return; }
+  // any structured event finalizes whatever was streaming
+  liveBuf = ""; renderLive();
+
+  if (ev.type === "status") { runMeta = ev; setStatus(ev.message, true); }
+  else if (ev.type === "busy") { card(`<span class="badge b-plan">Busy</span> Server at capacity`, ev.message, "err"); }
+  else if (ev.type === "report") { card(`<span class="badge b-analyst">Analyst</span> ${ev.label}`, ev.content); setStatus("Analysts working…", true); }
+  else if (ev.type === "debate") {
     const cls = SPEAKER_BADGE[ev.speaker] || "b-neutral";
     const team = ev.team === "risk" ? "Risk debate" : "Research debate";
     card(`<span class="badge ${cls}">${ev.speaker}</span> ${team}`, ev.content);
     setStatus(`${team} in progress…`, true);
-  } else if (ev.type === "plan") {
-    card(`<span class="badge b-plan">Plan</span> ${ev.label}`, ev.content);
-  } else if (ev.type === "final") {
+  }
+  else if (ev.type === "plan") { card(`<span class="badge b-plan">Plan</span> ${ev.label}`, ev.content); }
+  else if (ev.type === "final") {
     const d = ev.decision || "HOLD";
     const el = document.createElement("div");
     el.className = `card final f-${d}`;
     el.innerHTML = `<div class="card-head"><span class="badge b-plan">Decision</span> ${ev.label}</div>
-                    <div class="verdict v-${d}">${d}</div>
-                    <div class="card-body">${render(ev.content)}</div>`;
-    $("results").appendChild(el);
-    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } else if (ev.type === "error") {
-    card(`<span class="badge b-bear">Error</span> Something went wrong`, ev.message, "err");
-  } else if (ev.type === "done") {
-    finish();
+      <div class="verdict v-${d}">${d}</div><div class="card-body">${render(ev.content)}</div>`;
+    $("results").appendChild(el); el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
+  else if (ev.type === "usage") { renderUsage(ev); }
+  else if (ev.type === "error") { card(`<span class="badge b-bear">Error</span> Something went wrong`, ev.message, "err"); }
+  else if (ev.type === "done") { finish(); }
 }
 
 function finish() {
   if (evtSource) { evtSource.close(); evtSource = null; }
-  setStatus("Done.", false);
-  $("run").disabled = false;
+  setStatus(runEvents.some(e => e.type === "final") ? "Done." : "Stopped.", false);
+  $("run").disabled = false; $("cancel").disabled = true;
+  $("exportJson").disabled = $("exportMd").disabled = runEvents.length === 0;
+  loadHistory();
 }
 
+// --- export -------------------------------------------------------------
+function download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+function toMarkdown() {
+  let md = `# TradingAgents — ${runMeta.ticker || $("ticker").value} @ ${runMeta.trade_date || $("date").value}\n\n`;
+  for (const ev of runEvents) {
+    if (ev.type === "report" || ev.type === "plan") md += `## ${ev.label}\n\n${ev.content}\n\n`;
+    else if (ev.type === "debate") md += `### ${ev.speaker} (${ev.team})\n\n${ev.content}\n\n`;
+    else if (ev.type === "final") md += `## Final decision: ${ev.decision}\n\n${ev.content}\n\n`;
+  }
+  return md;
+}
+
+$("exportJson").onclick = () => download(
+  `tradingagents_${$("ticker").value}_${$("date").value}.json`,
+  JSON.stringify({ meta: runMeta, events: runEvents }, null, 2), "application/json");
+$("exportMd").onclick = () => download(
+  `tradingagents_${$("ticker").value}_${$("date").value}.md`, toMarkdown(), "text/markdown");
+$("cancel").onclick = () => { if (evtSource) { evtSource.close(); evtSource = null; } finish(); };
+
+// --- history ------------------------------------------------------------
+function loadHistory() {
+  fetch("/api/history").then(r => r.json()).then(d => {
+    if (!d.runs || !d.runs.length) { $("history").textContent = "No past runs yet."; return; }
+    $("history").innerHTML = d.runs.map(r =>
+      `<div><a data-t="${r.ticker}" data-d="${r.date}">${r.ticker} — ${r.date}</a></div>`).join("");
+    $("history").querySelectorAll("a").forEach(a => a.onclick = () => loadReport(a.dataset.t, a.dataset.d));
+  }).catch(() => {});
+}
+function loadReport(ticker, date) {
+  fetch(`/api/report?ticker=${ticker}&trade_date=${date}`).then(r => r.json()).then(rep => {
+    $("results").innerHTML = ""; runEvents = []; runMeta = { ticker, trade_date: date };
+    const map = [
+      ["Market Analyst", rep.market_report], ["Social-Media Analyst", rep.sentiment_report],
+      ["News Analyst", rep.news_report], ["Fundamentals Analyst", rep.fundamentals_report],
+      ["Research Manager — Investment Plan", rep.investment_plan],
+      ["Trader — Proposed Trade", rep.trader_investment_plan]];
+    for (const [label, body] of map) if (body) card(`<span class="badge b-analyst">Saved</span> ${label}`, body);
+    if (rep.final_trade_decision) card(`<span class="badge b-plan">Decision</span> Risk Manager`, rep.final_trade_decision);
+    setStatus(`Loaded saved run ${ticker} @ ${date}.`, false);
+  }).catch(() => {});
+}
+
+// --- run ----------------------------------------------------------------
 $("form").addEventListener("submit", (e) => {
   e.preventDefault();
   if (evtSource) evtSource.close();
-  $("results").innerHTML = "";
-  $("run").disabled = true;
+  $("results").innerHTML = ""; $("usage").innerHTML = ""; $("live").innerHTML = "";
+  runEvents = []; runMeta = {}; liveBuf = "";
+  $("run").disabled = true; $("cancel").disabled = false;
+  $("exportJson").disabled = $("exportMd").disabled = true;
   setStatus("Connecting…", true);
+  loadChart();
 
-  const analysts = [...document.querySelectorAll('#analysts input:checked')]
-    .map((c) => c.value).join(",");
+  const analysts = [...document.querySelectorAll('#analysts input:checked')].map(c => c.value).join(",");
   const params = new URLSearchParams({
-    ticker: $("ticker").value,
-    trade_date: $("date").value,
-    analysts,
-    provider: $("provider").value,
-    deep_model: $("deep").value,
-    quick_model: $("quick").value,
-    debate_rounds: $("rounds").value,
-    risk_rounds: $("riskrounds").value,
+    ticker: $("ticker").value, trade_date: $("date").value, analysts,
+    provider: $("provider").value, deep_model: $("deep").value, quick_model: $("quick").value,
+    debate_rounds: $("rounds").value, risk_rounds: $("riskrounds").value,
+    parallel: $("parallel").checked, stream_tokens: $("tokens").checked,
   });
-
   evtSource = new EventSource("/api/analyze?" + params.toString());
   evtSource.onmessage = (m) => { try { handle(JSON.parse(m.data)); } catch (_) {} };
-  evtSource.onerror = () => {
-    // EventSource fires onerror on normal stream close too; only surface if running.
-    if (evtSource && evtSource.readyState === EventSource.CLOSED) finish();
-  };
+  evtSource.onerror = () => { if (evtSource && evtSource.readyState === EventSource.CLOSED) finish(); };
 });
 
-// --- bootstrap defaults from the server ---------------------------------
-fetch("/api/config").then((r) => r.json()).then((cfg) => {
+// --- bootstrap ----------------------------------------------------------
+fetch("/api/config").then(r => r.json()).then(cfg => {
   const d = cfg.defaults;
-  $("date").value = d.date;
-  $("provider").value = d.provider;
-  $("deep").value = d.deep_model;
-  $("quick").value = d.quick_model;
-  $("rounds").value = d.max_debate_rounds;
-  $("riskrounds").value = d.max_risk_discuss_rounds;
+  $("date").value = d.date; $("provider").value = d.provider;
+  $("deep").value = d.deep_model; $("quick").value = d.quick_model;
+  $("rounds").value = d.max_debate_rounds; $("riskrounds").value = d.max_risk_discuss_rounds;
+  $("parallel").checked = !!d.parallel_analysts;
   if (!cfg.anthropic_key_set && d.provider === "anthropic") {
-    $("keywarn").innerHTML =
-      '<div class="warn">⚠️ No <code>ANTHROPIC_API_KEY</code> detected on the server. ' +
-      'Set it before running, or switch provider.</div>';
+    $("keywarn").innerHTML = '<div class="warn">⚠️ No <code>ANTHROPIC_API_KEY</code> detected on the server. Set it before running, or switch provider.</div>';
   }
 }).catch(() => {});
+loadHistory();
 </script>
 </body>
 </html>

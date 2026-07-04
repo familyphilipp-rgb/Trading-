@@ -1,5 +1,7 @@
 """Bear researcher: argues the pessimistic case in the investment debate."""
 
+from tradingagents.agents.utils.prompt_utils import build_reports_block, context_invoke
+
 
 def create_bear_researcher(llm, memory):
     def bear_node(state):
@@ -8,16 +10,11 @@ def create_bear_researcher(llm, memory):
         bear_history = debate_state.get("bear_history", "")
         current_response = debate_state.get("current_response", "")
 
-        market_report = state["market_report"]
-        sentiment_report = state["sentiment_report"]
-        news_report = state["news_report"]
-        fundamentals_report = state["fundamentals_report"]
-
-        situation = f"{market_report}\n\n{sentiment_report}\n\n{news_report}\n\n{fundamentals_report}"
-        past_memories = memory.get_memories(situation, n_matches=2)
+        reports_block = build_reports_block(state)
+        past_memories = memory.get_memories(reports_block, n_matches=2)
         past_memory_str = "\n\n".join(m["recommendation"] for m in past_memories) or "No past memories found."
 
-        prompt = f"""You are a Bear analyst making the case against investing in the stock. Build a strong, evidence-based argument emphasising:
+        instruction = f"""You are a Bear analyst making the case against investing in the stock. Using the analyst reports above, build a strong, evidence-based argument emphasising:
 - Risks and challenges: market saturation, financial instability, macro headwinds.
 - Competitive weaknesses: weaker positioning, innovation gaps, threats from rivals.
 - Negative indicators: deteriorating financials, valuation concerns, adverse news.
@@ -25,18 +22,13 @@ def create_bear_researcher(llm, memory):
 
 Engage in a genuine debate — don't just list facts, address the bull's points conversationally.
 
-Resources available:
-Market research report: {market_report}
-Social media sentiment report: {sentiment_report}
-World affairs news report: {news_report}
-Company fundamentals report: {fundamentals_report}
 Conversation history of the debate so far: {history}
 Last bull argument: {current_response}
 Reflections and lessons from similar past situations: {past_memory_str}
 
-Use this information to deliver a compelling bear argument, refute the bull's claims, and engage in a dynamic debate. Output only your spoken argument as the Bear Analyst (no preamble)."""
+Deliver a compelling bear argument, refute the bull's claims, and engage dynamically. Output only your spoken argument as the Bear Analyst (no preamble)."""
 
-        response = llm.invoke(prompt)
+        response = context_invoke(llm, reports_block, instruction)
         argument = f"Bear Analyst: {response.content}"
 
         new_debate_state = {

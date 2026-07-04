@@ -66,6 +66,70 @@ class GraphSetup:
             ),
         }
 
+    # ------------------------------------------------------------------ #
+    def build_analyst_runners(self, selected_analysts):
+        """Return (key, node_fn, tools, report_field, label) for parallel mode."""
+        specs = self._analyst_specs()
+        field_by_key = {
+            "market": "market_report",
+            "social": "sentiment_report",
+            "news": "news_report",
+            "fundamentals": "fundamentals_report",
+        }
+        runners = []
+        for key in selected_analysts:
+            factory, tools, _cond, label = specs[key]
+            node = factory(self.quick_llm, self.toolkit)
+            runners.append((key, node, tools, field_by_key[key], label))
+        return runners
+
+    def _add_downstream(self, graph):
+        """Add the research → trader → risk nodes and edges (shared)."""
+        graph.add_node("Bull Researcher", create_bull_researcher(self.deep_llm, self.memories["bull"]))
+        graph.add_node("Bear Researcher", create_bear_researcher(self.deep_llm, self.memories["bear"]))
+        graph.add_node("Research Manager", create_research_manager(self.deep_llm, self.memories["invest_judge"]))
+        graph.add_node("Trader", create_trader(self.quick_llm, self.memories["trader"]))
+        graph.add_node("Risky Analyst", create_risky_debator(self.quick_llm))
+        graph.add_node("Safe Analyst", create_safe_debator(self.quick_llm))
+        graph.add_node("Neutral Analyst", create_neutral_debator(self.quick_llm))
+        graph.add_node("Risk Judge", create_risk_manager(self.deep_llm, self.memories["risk_judge"]))
+
+        graph.add_conditional_edges(
+            "Bull Researcher",
+            self.conditional_logic.should_continue_debate,
+            {"Bear Researcher": "Bear Researcher", "Research Manager": "Research Manager"},
+        )
+        graph.add_conditional_edges(
+            "Bear Researcher",
+            self.conditional_logic.should_continue_debate,
+            {"Bull Researcher": "Bull Researcher", "Research Manager": "Research Manager"},
+        )
+        graph.add_edge("Research Manager", "Trader")
+        graph.add_edge("Trader", "Risky Analyst")
+        graph.add_conditional_edges(
+            "Risky Analyst",
+            self.conditional_logic.should_continue_risk_analysis,
+            {"Safe Analyst": "Safe Analyst", "Risk Judge": "Risk Judge"},
+        )
+        graph.add_conditional_edges(
+            "Safe Analyst",
+            self.conditional_logic.should_continue_risk_analysis,
+            {"Neutral Analyst": "Neutral Analyst", "Risk Judge": "Risk Judge"},
+        )
+        graph.add_conditional_edges(
+            "Neutral Analyst",
+            self.conditional_logic.should_continue_risk_analysis,
+            {"Risky Analyst": "Risky Analyst", "Risk Judge": "Risk Judge"},
+        )
+        graph.add_edge("Risk Judge", END)
+
+    def setup_downstream_graph(self):
+        """Graph for parallel mode: analysts already ran, start at Bull."""
+        graph = StateGraph(AgentState)
+        self._add_downstream(graph)
+        graph.add_edge(START, "Bull Researcher")
+        return graph.compile()
+
     def setup_graph(self, selected_analysts=("market", "social", "news", "fundamentals")):
         if not selected_analysts:
             raise ValueError("At least one analyst must be selected.")
@@ -91,19 +155,8 @@ class GraphSetup:
             graph.add_node(f"tools_{key}", tools_node)
             graph.add_node(clear_label, clear_node)
 
-        # --- Research team ----------------------------------------------- #
-        graph.add_node("Bull Researcher", create_bull_researcher(self.deep_llm, self.memories["bull"]))
-        graph.add_node("Bear Researcher", create_bear_researcher(self.deep_llm, self.memories["bear"]))
-        graph.add_node("Research Manager", create_research_manager(self.deep_llm, self.memories["invest_judge"]))
-
-        # --- Trader ------------------------------------------------------ #
-        graph.add_node("Trader", create_trader(self.quick_llm, self.memories["trader"]))
-
-        # --- Risk team --------------------------------------------------- #
-        graph.add_node("Risky Analyst", create_risky_debator(self.quick_llm))
-        graph.add_node("Safe Analyst", create_safe_debator(self.quick_llm))
-        graph.add_node("Neutral Analyst", create_neutral_debator(self.quick_llm))
-        graph.add_node("Risk Judge", create_risk_manager(self.deep_llm, self.memories["risk_judge"]))
+        # --- Research + trader + risk nodes & edges (shared) ------------- #
+        self._add_downstream(graph)
 
         # --- Wire analysts in series ------------------------------------- #
         keys = list(selected_analysts)
@@ -135,43 +188,5 @@ class GraphSetup:
                 graph.add_edge(clear_label, analyst_node_names[keys[i + 1]])
             else:
                 graph.add_edge(clear_label, "Bull Researcher")
-
-        # --- Research debate edges --------------------------------------- #
-        graph.add_conditional_edges(
-            "Bull Researcher",
-            self.conditional_logic.should_continue_debate,
-            {
-                "Bear Researcher": "Bear Researcher",
-                "Research Manager": "Research Manager",
-            },
-        )
-        graph.add_conditional_edges(
-            "Bear Researcher",
-            self.conditional_logic.should_continue_debate,
-            {
-                "Bull Researcher": "Bull Researcher",
-                "Research Manager": "Research Manager",
-            },
-        )
-        graph.add_edge("Research Manager", "Trader")
-
-        # --- Trader -> risk debate --------------------------------------- #
-        graph.add_edge("Trader", "Risky Analyst")
-        graph.add_conditional_edges(
-            "Risky Analyst",
-            self.conditional_logic.should_continue_risk_analysis,
-            {"Safe Analyst": "Safe Analyst", "Risk Judge": "Risk Judge"},
-        )
-        graph.add_conditional_edges(
-            "Safe Analyst",
-            self.conditional_logic.should_continue_risk_analysis,
-            {"Neutral Analyst": "Neutral Analyst", "Risk Judge": "Risk Judge"},
-        )
-        graph.add_conditional_edges(
-            "Neutral Analyst",
-            self.conditional_logic.should_continue_risk_analysis,
-            {"Risky Analyst": "Risky Analyst", "Risk Judge": "Risk Judge"},
-        )
-        graph.add_edge("Risk Judge", END)
 
         return graph.compile()

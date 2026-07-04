@@ -58,6 +58,7 @@ paper.
 | `tradingagents/graph/` | LangGraph wiring, conditional logic, reflection, signal extraction |
 | `cli/` | Rich/Typer command-line interface |
 | `webapp/` | FastAPI server + single-page streaming UI |
+| `tradingagents/backtest.py` | Walk-forward backtest harness |
 | `main.py` | Minimal example entry point |
 
 ---
@@ -140,11 +141,18 @@ analyst reports → bull/bear debate → trader plan → risk debate → final
 BUY/SELL/HOLD verdict stream in. The UI pre-fills sensible defaults from
 `GET /api/config` and warns if no API key is set on the server.
 
+The UI also shows a **price chart** (hover crosshair), **token/cost usage**,
+a **past-runs** browser, **JSON/Markdown export**, a **cancel** button, and
+optional **parallel analysts** / **live token streaming** toggles. Concurrent
+runs are capped (`TRADINGAGENTS_MAX_CONCURRENT_RUNS`, default 2).
+
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /` | Single-page UI |
 | `GET /api/config` | Defaults + which API keys are present |
-| `GET /api/analyze?ticker=&trade_date=&analysts=&...` | SSE stream of the analysis |
+| `GET /api/analyze?ticker=&trade_date=&analysts=&parallel=&stream_tokens=` | SSE stream of the analysis |
+| `GET /api/prices?ticker=&trade_date=&days=` | Daily OHLC for the chart |
+| `GET /api/history` / `GET /api/report?ticker=&trade_date=` | Past runs + saved reports |
 
 `webapp/server.py` wraps `TradingAgentsGraph.stream_analysis()`, which yields
 incremental JSON events (`report`, `debate`, `plan`, `final`) suitable for any
@@ -164,8 +172,55 @@ the `config` dict, the CLI flags, or environment variables:
 | `quick_think_llm` | `claude-sonnet-4-6` | Model for analysts, trader, signal parsing |
 | `max_debate_rounds` | `1` | Bull/bear exchanges before the research manager judges |
 | `max_risk_discuss_rounds` | `1` | Risky/safe/neutral rounds before the risk manager judges |
-| `online_tools` | `True` | Fetch live data vs. cached |
+| `online_tools` | `True` | Fetch live data vs. read from cache (offline) |
+| `enable_deep_thinking` | `True` | Anthropic adaptive extended thinking on the deep model |
+| `parallel_analysts` | `False` | Run the four analysts concurrently |
+| `memory_dir` | `./memory_store` | Where learned lessons persist between runs |
 | `results_dir` | `./results` | Where per-run JSON reports are written |
+
+## Advanced features
+
+- **Prompt caching (Anthropic).** The four analyst reports are sent as a cached
+  content block to all ~9 downstream agents, so the shared prefix is written
+  once and read back at ~0.1× cost — large savings in cost and latency. Falls
+  back to plain prompts on other providers.
+- **Adaptive extended thinking.** The deep-thinking model (debate judges,
+  research/risk managers) runs with Anthropic adaptive thinking for stronger
+  reasoning (`enable_deep_thinking`).
+- **Price + data caching.** yfinance data is cached in-memory and on disk keyed
+  by `(symbol, start, end)`, so a run doesn't re-download the same window for
+  every indicator; `online_tools=False` replays purely from cache.
+- **Persistent memory.** Lessons learned via reflection are saved to
+  `memory_dir` and reloaded on the next run, so the learning loop compounds.
+- **Token + cost tracking.** Every run reports token usage and an estimated
+  USD cost (surfaced in the web UI and on `stream_analysis`).
+- **Live token streaming.** Opt in (`stream_tokens=True` / UI checkbox) to see
+  agents' output stream token-by-token.
+- **Parallel analysts.** Run the independent analysts concurrently for a large
+  latency cut (`parallel_analysts=True` / UI checkbox).
+
+### Backtesting
+
+Walk-forward over a date range: run the pipeline at each point, score the
+decision against the realised forward return, and feed the outcome back into
+memory (the paper's learning loop).
+
+```bash
+python -m cli.main backtest NVDA --start 2024-01-01 --end 2024-03-01 --step 7 --horizon 5
+```
+
+```python
+from tradingagents.backtest import date_schedule, run_backtest
+res = run_backtest("NVDA", date_schedule("2024-01-01", "2024-03-01", 7), horizon_days=5)
+print(res.summary())   # cumulative return, hit rate, decision counts
+```
+
+### Docker
+
+```bash
+docker build -t tradingagents .
+docker run -e ANTHROPIC_API_KEY=... -p 8000:8000 tradingagents
+```
 
 ---
 

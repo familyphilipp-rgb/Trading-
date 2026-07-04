@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import urllib.parse
 import xml.etree.ElementTree as ET
-from datetime import datetime
 from typing import List
 
 import requests

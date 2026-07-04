@@ -6,8 +6,8 @@ from datetime import date
 
 import typer
 from rich.console import Console
-from rich.panel import Panel
 from rich.markdown import Markdown
+from rich.panel import Panel
 
 from tradingagents.default_config import DEFAULT_CONFIG
 from tradingagents.graph.trading_graph import TradingAgentsGraph
@@ -77,6 +77,60 @@ def analyze(
         final_state, decision = ta.propagate(ticker.upper(), trade_date)
 
     _render(final_state, decision)
+
+
+@app.command()
+def backtest(
+    ticker: str = typer.Argument(..., help="Ticker symbol, e.g. NVDA"),
+    start: str = typer.Option(..., "--start", help="Start date YYYY-MM-DD"),
+    end: str = typer.Option(..., "--end", help="End date YYYY-MM-DD"),
+    step: int = typer.Option(7, "--step", help="Days between decision points."),
+    horizon: int = typer.Option(5, "--horizon", help="Forward-return horizon (trading days)."),
+    analysts: str = typer.Option("market,news,fundamentals", "--analysts", "-a"),
+    provider: str = typer.Option(DEFAULT_CONFIG["llm_provider"], "--provider"),
+    no_reflect: bool = typer.Option(False, "--no-reflect", help="Disable the learning loop."),
+):
+    """Walk-forward backtest: run the pipeline over a date range and score it."""
+    from rich.table import Table
+
+    from tradingagents.backtest import date_schedule, run_backtest
+
+    selected = [a.strip() for a in analysts.split(",") if a.strip() in _ALL_ANALYSTS]
+    dates = date_schedule(start, end, step)
+    config = DEFAULT_CONFIG.copy()
+    config.update({"llm_provider": provider})
+
+    table = Table(title=f"Backtest {ticker.upper()}  ({start} → {end}, {len(dates)} runs)")
+    for col in ("Date", "Decision", "Fwd return", "Strategy return"):
+        table.add_column(col)
+
+    def on_result(row):
+        color = {"BUY": "green", "SELL": "red", "HOLD": "yellow"}.get(row["decision"], "white")
+        table.add_row(
+            row["date"],
+            f"[{color}]{row['decision']}[/{color}]",
+            "—" if row["forward_return"] is None else f"{row['forward_return']:+.2%}",
+            "—" if row["strategy_return"] is None else f"{row['strategy_return']:+.2%}",
+        )
+
+    console.print(f"[dim]Running {len(dates)} analyses… this can take a while.[/dim]")
+    result = run_backtest(
+        ticker.upper(), dates, horizon_days=horizon, config=config, reflect=not no_reflect,
+        selected_analysts=selected, on_result=on_result,
+    )
+    console.print(table)
+
+    s = result.summary()
+    console.print(
+        Panel.fit(
+            f"Runs: {s['n_runs']}  Graded: {s['n_graded']}\n"
+            f"Cumulative strategy return: [bold]{s['cumulative_strategy_return']:+.2%}[/bold]\n"
+            f"Avg / run: {s['avg_strategy_return']}\n"
+            f"Hit rate (non-HOLD): {s['hit_rate']}\n"
+            f"Decisions: {s['decisions']}",
+            title="Backtest summary",
+        )
+    )
 
 
 def _render(state: dict, decision: str):
